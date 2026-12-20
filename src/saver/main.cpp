@@ -836,11 +836,17 @@ int main(int argc, char** argv) {
                     if (e.key.repeat) break;
                     const SDL_Scancode c = e.key.scancode;
                     const int key = static_cast<int>(c);
-                    if (c == SDL_SCANCODE_ESCAPE) running = false;
+                    if (c == SDL_SCANCODE_ESCAPE) {
+                        if (note > 0.0f) note = 0.0f;   // (first the message about the headset, then the program)
+                        else running = false;
+                    }
                     else if (c == SDL_SCANCODE_F1) help = !help, note = 0.0f;
                     else if (c == SDL_SCANCODE_Q || c == SDL_SCANCODE_E) hand.speed = std::clamp(hand.speed * (c == SDL_SCANCODE_E ? 1.5f : 1.0f / 1.5f), 25.0f, 2500.0f), hand.idle = 0.0f;
                     else if (c == SDL_SCANCODE_J) rate = rate > 1.0f ? 1.0f : kFast;
-                    else if (c == SDL_SCANCODE_V) toHeadset(!vr::running());
+                    else if (c == SDL_SCANCODE_V) {
+                        if (note > 0.0f) note = 0.0f;
+                        else toHeadset(!vr::running());
+                    }
                     else if (c >= SDL_SCANCODE_1 && c <= SDL_SCANCODE_0) choose((key - static_cast<int>(SDL_SCANCODE_1) + 1) % 10);
                     else if (c >= SDL_SCANCODE_KP_1 && c <= SDL_SCANCODE_KP_0) choose((key - static_cast<int>(SDL_SCANCODE_KP_1) + 1) % 10);
                     else if (c == SDL_SCANCODE_RETURN || c == SDL_SCANCODE_KP_ENTER) toFilm();
