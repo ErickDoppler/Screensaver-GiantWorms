@@ -64,3 +64,7 @@ and `build\GiantWorms.exe`.
 | `src/core`, `src/gfx`, `src/render` | logging, OpenGL, text |
 
 The worms come from the MegaCities project, where they live in the same sea.
+
+## License
+
+[MIT](LICENSE). Third-party code keeps its own licences: see [THIRD-PARTY.md](THIRD-PARTY.md).
