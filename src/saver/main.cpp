@@ -797,6 +797,7 @@ int main(int argc, char** argv) {
     SDL_SetWindowRelativeMouseMode(win, true);
     std::thread saving;
     Uint64 was = SDL_GetTicksNS();
+    long long lastShown = 0;   // the display time of the headset's last frame
     const Uint64 began = was;
     while (running) {
         // The headset's frame comes first: it waits for the headset, and says where the head will be.
@@ -862,8 +863,15 @@ int main(int argc, char** argv) {
             }
         }
         const Uint64 now = SDL_GetTicksNS();
-        const float real = static_cast<float>(static_cast<double>(now - was) * 1e-9), dt = dump ? 1.0f / 60.0f : std::min(real, 0.1f);
+        const float real = static_cast<float>(static_cast<double>(now - was) * 1e-9);
+        float dt = dump ? 1.0f / 60.0f : std::min(real, 0.1f);
         was = now;
+        if (worn) {   // in the headset the step is the time between the frames' display times: steady, as the headset shows them
+            const long long shownAt = vr::displayTime();
+            if (shownAt > lastShown && lastShown > 0) dt = std::clamp(static_cast<float>(static_cast<double>(shownAt - lastShown) * 1e-9), 0.0f, 0.1f);
+            else if (lastShown > 0) dt = 0.0f;
+            lastShown = shownAt;
+        } else lastShown = 0;
         if (frame > 2 && real > (stereo ? 1.5f / vr::displayRate() : 0.0185f)) ++slow;
 
         // The headset's controllers.
@@ -1014,8 +1022,9 @@ int main(int argc, char** argv) {
                 if (four) smooth.into(v.framebuffer);
             }
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
-            glViewport(0, 0, w, h);
-            pages.mirror(vr::view(0)->texture, vr::view(0)->width, vr::view(0)->height, w, h, smooth.linear);
+            glViewport(0, 0, w, h);   // (no mirror of the headset on the screen: it only costs the headset time)
+            glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT);
         } else {
             setPace(1);
             glBindFramebuffer(GL_FRAMEBUFFER, 0);

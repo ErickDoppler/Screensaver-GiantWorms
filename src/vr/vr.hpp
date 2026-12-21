@@ -69,6 +69,9 @@ bool running();   // a session is up and drawing
 void setRenderScale(float scale);
 // The headset's refresh rate, as the runtime last gave it.
 float displayRate();
+// When the frame begun last will be shown, in nanoseconds on the runtime's own clock. The world is stepped by the difference between two of
+// these, not by the wall clock: the headset shows each frame at a fixed time, and a step that wanders by a millisecond makes the motion judder.
+long long displayTime();
 
 // Waits for the runtime's cadence and takes this frame's poses. False when
 // the runtime says not to draw - the headset is off, the session is idle.
