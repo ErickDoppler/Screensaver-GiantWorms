@@ -10,8 +10,9 @@ no video, no downloaded models or textures.
 
 ## Get it
 
-Download `GiantWorms.scr` (or `GiantWorms.exe`, the same program) from the
-[latest release](https://github.com/ErickDoppler/Screensaver-GiantWorms/releases/latest). It is a single file.
+Download `GiantWorms-<version>.zip` from the
+[latest release](https://github.com/ErickDoppler/Screensaver-GiantWorms/releases/latest) and unzip it. It holds
+`GiantWorms.scr` and `GiantWorms.exe`, the same program under two names.
 
 - **Run it:** start `GiantWorms.exe`.
 - **Install it as your screensaver:** put `GiantWorms.scr` in a folder where it can stay, right-click it and choose **Install**.
