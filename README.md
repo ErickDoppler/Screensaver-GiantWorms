@@ -20,7 +20,8 @@ Download `GiantWorms-<version>.zip` from the
 
 **It ends only with Esc.** Moving the mouse or pressing a key takes the camera, it does not close the screensaver.
 
-Needs 64-bit Windows and a graphics card with OpenGL 3.3. A VR headset with an OpenXR runtime is optional.
+Needs 64-bit Windows and a graphics card with OpenGL 3.3. A VR headset with an OpenXR runtime is optional: it is
+looked for at the start and then every 15 seconds. V puts it away; `--novr` never looks for one.
 
 ## Controls
 

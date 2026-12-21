@@ -1,7 +1,7 @@
 // Giant Worms: the worms of the radioactive sea as a screen saver. A camera flies round them, near enough and slowly enough to feel how big they are.
 //
 //   GiantWorms            full screen (so does /s, as Windows starts a screen saver; /c and /p, its settings and its little preview, do nothing)
-//   GiantWorms --window 1920x1080 [--vr] [--seed N] [--shot 0..9 | --camera 0..9] [--into seconds] [--fast] [--frames N --dump out.png] [--hidden] [--log file]
+//   GiantWorms --window 1920x1080 [--vr|--novr] [--seed N] [--shot 0..9 | --camera 0..9] [--into seconds] [--fast] [--frames N --dump out.png] [--hidden] [--log file]
 //
 // F1 says what the keys are (kHelp). Left alone it is a film of ten shots; 1 to 9 stand at one place each, 0 rides along the worm without a cut; W A S D,
 // Space and Ctrl take the camera over from where it is. Enter gives it back to the film; half a minute with nothing touched, to the camera it was taken from.
@@ -654,7 +654,7 @@ int main(int argc, char** argv) {
     int width = 0, height = 0, frames = 0, only = -1, others = 2, held = -1;
     long long seed = -1;
     double into = 0.0;
-    bool hidden = false, headset = false, help = false;
+    bool hidden = false, headset = false, noHeadset = false, help = false;
     const char* dump = nullptr;
     const char* grab = nullptr;   // (development: where Print Screen writes instead of the clipboard)
     bool wanted_picture = false;
@@ -678,6 +678,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(a, "--stir")) stirred = std::atoi(next());
         else if (!std::strcmp(a, "--hidden")) hidden = true;
         else if (!std::strcmp(a, "--vr")) headset = true;
+        else if (!std::strcmp(a, "--novr")) noHeadset = true;   // (no looking for a headset)
         else if (!std::strcmp(a, "--help-page")) help = true;
         else if (!std::strcmp(a, "--fast")) rate = kFast;
     }
@@ -793,6 +794,15 @@ int main(int argc, char** argv) {
         } else if (!on && vr::running()) vr::shutdown();
     };
     if (headset) toHeadset(true);
+    // A headset is looked for by itself: at the start, and again every little while until one is there (V puts it away, and then it is not looked for).
+    const bool lookFor = !headset && !noHeadset && !hidden && !dump && frames <= 0 && !grab;
+    bool putAway = false;
+    Uint64 lastLook = SDL_GetTicksNS();
+    auto look = [&] {
+        lastLook = SDL_GetTicksNS();
+        if (vr::init("Giant Worms")) room.face(shown), board = false;
+    };
+    if (lookFor) look();
     SDL_RaiseWindow(win);   // (the keys and the mouse are its own from the start)
     SDL_SetWindowRelativeMouseMode(win, true);
     std::thread saving;
@@ -813,7 +823,8 @@ int main(int argc, char** argv) {
     const Uint64 began = was;
     while (running) {
         // The headset's frame comes first: it waits for the headset, and says where the head will be.
-        if (vr::running() && vr::ended()) vr::shutdown();
+        if (vr::running() && vr::ended()) vr::shutdown(), lastLook = SDL_GetTicksNS();
+        if (lookFor && !putAway && !vr::running() && SDL_GetTicksNS() - lastLook > 15000000000ull) look();
         const bool worn = vr::running() && vr::beginFrame(), stereo = worn && vr::shouldRender();
         SDL_Event e;
         stir *= 0.9f;
@@ -859,7 +870,7 @@ int main(int argc, char** argv) {
                     else if (c == SDL_SCANCODE_J) rate = rate > 1.0f ? 1.0f : kFast;
                     else if (c == SDL_SCANCODE_V) {
                         if (note > 0.0f) note = 0.0f;
-                        else toHeadset(!vr::running());
+                        else putAway = vr::running(), toHeadset(!vr::running());
                     }
                     else if (c >= SDL_SCANCODE_1 && c <= SDL_SCANCODE_0) choose((key - static_cast<int>(SDL_SCANCODE_1) + 1) % 10);
                     else if (c >= SDL_SCANCODE_KP_1 && c <= SDL_SCANCODE_KP_0) choose((key - static_cast<int>(SDL_SCANCODE_KP_1) + 1) % 10);
