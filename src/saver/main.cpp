@@ -837,7 +837,8 @@ int main(int argc, char** argv) {
                     const SDL_Scancode c = e.key.scancode;
                     const int key = static_cast<int>(c);
                     if (c == SDL_SCANCODE_ESCAPE) {
-                        if (note > 0.0f) note = 0.0f;   // (first the message about the headset, then the program)
+                        if (help) help = false;   // (first the help page, then the message about the headset, then the program)
+                        else if (note > 0.0f) note = 0.0f;
                         else running = false;
                     }
                     else if (c == SDL_SCANCODE_F1) help = !help, note = 0.0f;
