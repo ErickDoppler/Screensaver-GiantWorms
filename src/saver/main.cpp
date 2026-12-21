@@ -797,6 +797,18 @@ int main(int argc, char** argv) {
     SDL_SetWindowRelativeMouseMode(win, true);
     std::thread saving;
     Uint64 was = SDL_GetTicksNS();
+    bool blanked = false;   // the window has been made black, once, for as long as the headset is worn
+    auto blank = [&] {
+        if (blanked) return;
+        blanked = true;
+        int bw = width, bh = height;
+        SDL_GetWindowSizeInPixels(win, &bw, &bh);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glViewport(0, 0, bw, bh);
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+        SDL_GL_SwapWindow(win);
+    };
     long long lastShown = 0;   // the display time of the headset's last frame
     const Uint64 began = was;
     while (running) {
@@ -866,10 +878,10 @@ int main(int argc, char** argv) {
         const float real = static_cast<float>(static_cast<double>(now - was) * 1e-9);
         float dt = dump ? 1.0f / 60.0f : std::min(real, 0.1f);
         was = now;
-        if (worn) {   // in the headset the step is the time between the frames' display times: steady, as the headset shows them
+        if (worn && !dump) {   // in the headset the step is the time between the frames' display times: steady, as the headset shows them
             const long long shownAt = vr::displayTime();
             if (shownAt > lastShown && lastShown > 0) dt = std::clamp(static_cast<float>(static_cast<double>(shownAt - lastShown) * 1e-9), 0.0f, 0.1f);
-            else if (lastShown > 0) dt = 0.0f;
+            else if (lastShown > 0) dt = 1.0f / vr::displayRate();   // (the same frame twice)
             lastShown = shownAt;
         } else lastShown = 0;
         if (frame > 2 && real > (stereo ? 1.5f / vr::displayRate() : 0.0185f)) ++slow;
@@ -881,14 +893,15 @@ int main(int argc, char** argv) {
             const vr::Input& in = vr::input();
             gaze = room.out(vr::view(0)->basis.z * -1.0f);
             auto dead = [](float v) { return std::abs(v) < 0.18f ? 0.0f : v; };
-            push = {dead(in.stickX[0]), dead(in.stickY[1]), dead(in.stickY[0])};
+            const bool upDown = std::abs(in.stickY[1]) > std::abs(in.stickX[1]);   // the right stick does one thing at a time: up and down, or turning
+            push = {dead(in.stickX[0]), upDown ? dead(in.stickY[1]) : 0.0f, dead(in.stickY[0])};
             if (std::max(in.squeeze[0], in.squeeze[1]) > 0.5f) quick = 5.0f;
             if (length(push) > 0.0f) {
                 if (held == 1) captain.idle = 0.0f;
                 else seize();
             }
-            if (const float turn = dead(in.stickX[1]); turn != 0.0f) {   // smooth turning: up to 90 degrees a second
-                room.yaw -= turn * kPi * 0.5f * dt;
+            if (const float turn = upDown ? 0.0f : dead(in.stickX[1]); turn != 0.0f) {   // smooth turning: up to 100 degrees a second
+                room.yaw -= turn * kPi * (100.0f / 180.0f) * dt;
                 hand.idle = 0.0f;
             }
             if (in.lowerEdge[1]) choose(held < 0 ? 1 : (held + 1) % 10);
@@ -1004,9 +1017,11 @@ int main(int argc, char** argv) {
                 eye.basis.x = room.out(v.basis.x);
                 eye.basis.y = room.out(v.basis.y);
                 eye.basis.z = room.out(v.basis.z);
-                eye.at = shown.eye + room.out(v.position);
+                eye.anchor = shown.eye;
+                eye.head = room.out(v.position);
+                eye.at = eye.anchor + eye.head;
                 eye.aboard = aboard;
-                eye.offset = yacht.out(yacht.helmEye()) + room.out(v.position);
+                eye.offset = yacht.out(yacht.helmEye()) + eye.head;
                 eye.left = v.tanLeft;
                 eye.right = v.tanRight;
                 eye.down = v.tanDown;
@@ -1022,11 +1037,13 @@ int main(int argc, char** argv) {
                 if (four) smooth.into(v.framebuffer);
             }
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
-            glViewport(0, 0, w, h);   // (no mirror of the headset on the screen: it only costs the headset time)
-            glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-            glClear(GL_COLOR_BUFFER_BIT);
+            blank();   // (no mirror of the headset on the screen: it only costs the headset time)
+        } else if (worn) {
+            setPace(0);   // (the headset wants no picture this frame: the window is left alone, not drawn with the desktop view)
+            blank();
         } else {
             setPace(1);
+            blanked = false;
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
             WormCamera lens = shown;
             lens.fov = std::atan(std::tan(shown.fov * kPi / 360.0f) / zoom) * 360.0f / kPi;
@@ -1063,7 +1080,7 @@ int main(int argc, char** argv) {
             wanted_picture = false;
         }
         if (worn) vr::endFrame();
-        SDL_GL_SwapWindow(win);
+        if (!worn) SDL_GL_SwapWindow(win);
         if (last) running = false;
     }
     if (frames > 0)

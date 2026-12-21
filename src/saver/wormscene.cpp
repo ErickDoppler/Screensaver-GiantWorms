@@ -227,7 +227,7 @@ WormEye eyeOf(const WormCamera& c, float aspect) {
     e.basis.x = sx;
     e.basis.y = cross(sx, f);
     e.basis.z = f * -1.0f;
-    e.at = c.eye;
+    e.at = e.anchor = c.eye;
     e.left = -tanY * aspect;
     e.right = tanY * aspect;
     e.down = -tanY;
@@ -236,7 +236,7 @@ WormEye eyeOf(const WormCamera& c, float aspect) {
 }
 
 Mat4 viewOf(const WormEye& e) {
-    return mat4Frustum(e.left, e.right, e.down, e.up, nearOf(e), 420000.0f) * mat4View(e.basis, e.at);
+    return mat4Frustum(e.left, e.right, e.down, e.up, nearOf(e), 420000.0f) * mat4View(e.basis, {0.0f, 0.0f, 0.0f});   // (where the eye is, project() in the shaders takes off)
 }
 
 void WormScene::draw(const WormCamera& c, int w, int h, float jaw, float fade) {
@@ -282,6 +282,8 @@ void WormScene::drawEye(const WormEye& e, int w, int h, float fade) {
         auto v3 = [&](const char* n, Vec3 v) { glUniform3f(loc(n), v.x, v.y, v.z); };
         glUniformMatrix4fv(loc("uViewProj"), 1, GL_FALSE, vp.m);
         v3("uEye", e.at);
+        v3("uAnchor", e.anchor);
+        v3("uHead", e.head);
         glUniform1f(loc("uTime"), static_cast<float>(clock));
         glUniform1f(loc("uCalm"), static_cast<float>(calm_));
         glUniform1f(loc("uFade"), fade);

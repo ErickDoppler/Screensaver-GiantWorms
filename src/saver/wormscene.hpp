@@ -28,6 +28,7 @@ struct WormCamera {
 struct WormEye {
     mc::Basis basis;
     mc::Vec3 at;
+    mc::Vec3 anchor, head;    // `at` again, as two that are never added for drawing: the camera, and from it the wearer's eye
     float left = -1.0f, right = 1.0f, down = -1.0f, up = 1.0f;
     bool aboard = false;      // on the yacht
     mc::Vec3 offset;          // and then: from where she is

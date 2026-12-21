@@ -723,7 +723,7 @@ void Yacht::step(float whole, WormScene& scene, const Helm& helm, bool alone) {
 }
 
 void Yacht::draw(const WormEye& eye, WormScene& scene, const std::function<void(unsigned, const Mat4&)>& use, int height) {
-    const Vec3 rel = eye.aboard ? eye.offset : eye.at - where();
+    const Vec3 rel = eye.aboard ? eye.offset : (eye.anchor - where()) + eye.head;
     const float far_ = length(rel);
     if (far_ > 60000.0f) return;   // (half a pixel of her: farther, only her trail shows)
     // From her own deck she is nearer than anything else there is: her own depths. Otherwise the world's.
@@ -774,7 +774,9 @@ void Yacht::draw(const WormEye& eye, WormScene& scene, const std::function<void(
     glDepthMask(GL_FALSE);
     sails_.draw();
     if (far_ < 5000.0f) {
-        use(scene.sprayProgram(), turn * mat4Translate((at + rel) * -1.0f));
+        use(scene.sprayProgram(), turn);
+        glUniform3f(glGetUniformLocation(scene.sprayProgram(), "uAnchor"), at.x, at.y, at.z);   // (the eye from her, as for the rest of her)
+        glUniform3f(glGetUniformLocation(scene.sprayProgram(), "uHead"), rel.x, rel.y, rel.z);
         glBindBuffer(GL_ARRAY_BUFFER, sprayVbo_);
         glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(drops_.size() * sizeof(worm::Spray::Drop)), drops_.data(), GL_STREAM_DRAW);
         glBindVertexArray(sprayVao_);

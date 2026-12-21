@@ -1,8 +1,11 @@
 // The sea, sky and light round the worm (shaders/worm_skin.glsl goes in front of every one of them).
 
 const char* kCommon = R"(
-uniform mat4 uViewProj;
+uniform mat4 uViewProj;   // turned and projected only
 uniform vec3 uEye;
+// The eye as two parts, taken off a place one after the other: a float kilometres out moves in steps that shake whatever is near, seen from a headset.
+uniform vec3 uAnchor, uHead;
+vec4 project(vec3 w) { return uViewProj * vec4((w - uAnchor) - uHead, 1.0); }
 uniform float uTime;   // the clock
 uniform float uCalm;   // for what must not flash when the clock runs ten times as fast: ripples, bubbles, lamps
 uniform float uFade;
@@ -63,7 +66,7 @@ void main() {
     wormPlace(aAt, aNormal, int(aKind.y + 0.5), vWorld, vNormal, vRight, vBack, vWet);
     vWet = wormWater(vWet);
     vUV = aUV; vDeep = aKind.zw / 255.0; vPart = int(aKind.x + 0.5);
-    gl_Position = uViewProj * vec4(vWorld, 1.0);
+    gl_Position = project(vWorld);
 }
 )";
 const char* kWormFrag = R"(
@@ -138,7 +141,7 @@ void main() {
     across /= max(length(across), 0.15);
     w += across * side * aOwn.x * (uMist == 1 ? 1.0 + 4.5 * t : 0.7 + 2.4 * t) * 0.5;
     vWorld = w;
-    gl_Position = uViewProj * vec4(w, 1.0);
+    gl_Position = project(w);
 }
 )";
 const char* kDripFrag = R"(
@@ -181,7 +184,7 @@ void main() {
     u = cross(to, r);
     vWorld = c + (r * q.x + u * q.y * vLong) * size;
     vFade = smoothstep(0.0, 0.10, t) * (1.0 - smoothstep(0.50, 1.0, t)) * (mist ? 0.38 : 0.62);
-    gl_Position = uViewProj * vec4(vWorld, 1.0);
+    gl_Position = project(vWorld);
 }
 )";
 const char* kSprayFrag = R"(
@@ -212,7 +215,7 @@ void main() {
         vSlope = vec2(seaHeight(p + vec2(e, 0.0)) * calm - h, seaHeight(p + vec2(0.0, e)) * calm - h) / e;
     }
     vWorld = vec3(p.x, h, p.y);
-    gl_Position = uViewProj * vec4(vWorld, 1.0);
+    gl_Position = project(vWorld);
 }
 )";
 const char* kSeaFrag = R"(
