@@ -654,7 +654,7 @@ int main(int argc, char** argv) {
     int width = 0, height = 0, frames = 0, only = -1, others = 2, held = -1;
     long long seed = -1;
     double into = 0.0;
-    bool hidden = false, headset = false, noHeadset = false, help = false;
+    bool hidden = false, headset = false, noHeadset = false, asSaver = false, help = false;
     const char* dump = nullptr;
     const char* grab = nullptr;   // (development: where Print Screen writes instead of the clipboard)
     bool wanted_picture = false;
@@ -665,6 +665,7 @@ int main(int argc, char** argv) {
         const char* a = argv[i];
         auto next = [&]() { return i + 1 < argc ? argv[++i] : ""; };
         if ((a[0] == '/' || a[0] == '-') && (a[1] == 'c' || a[1] == 'C' || a[1] == 'p' || a[1] == 'P') && (a[2] == 0 || a[2] == ':')) return 0;
+        if ((a[0] == '/' || a[0] == '-') && (a[1] == 's' || a[1] == 'S') && a[2] == 0) asSaver = true;   // (Windows starts the screen saver)
         if (!std::strcmp(a, "--window")) std::sscanf(next(), "%dx%d", &width, &height);
         else if (!std::strcmp(a, "--seed")) seed = std::atoll(next());
         else if (!std::strcmp(a, "--others")) others = std::atoi(next());
@@ -795,7 +796,8 @@ int main(int argc, char** argv) {
     };
     if (headset) toHeadset(true);
     // A headset is looked for by itself: at the start, and again every little while until one is there (V puts it away, and then it is not looked for).
-    const bool lookFor = !headset && !noHeadset && !hidden && !dump && frames <= 0 && !grab;
+    // Not as the screen saver: asking some runtimes for a headset starts them, with nobody there. V still calls it.
+    const bool lookFor = !headset && !noHeadset && !asSaver && !hidden && !dump && frames <= 0 && !grab;
     bool putAway = false;
     Uint64 lastLook = SDL_GetTicksNS();
     auto look = [&] {
