@@ -744,8 +744,8 @@ int main(int argc, char** argv) {
     moor();   // (once: from here on she is simply somewhere on that sea, sailing)
     open((held >= 0 ? film.opens(held) : film.cut(shot).from) + into);
 
-    // leaving: it gets dark; home: and then the film goes on; level: the headset's right stick is back in the middle
-    bool running = true, leaving = false, home = false, level = true;
+    // leaving: it gets dark; home: and then the film goes on
+    bool running = true, leaving = false, home = false;
     int frame = 0, slow = 0, eyes = 0, pace = -1;
     WormCamera shown = view(scene.clock);
     room.face(shown);
@@ -873,16 +873,14 @@ int main(int argc, char** argv) {
             const vr::Input& in = vr::input();
             gaze = room.out(vr::view(0)->basis.z * -1.0f);
             auto dead = [](float v) { return std::abs(v) < 0.18f ? 0.0f : v; };
-            push = {dead(in.stickX[0]), std::abs(in.stickX[1]) < 0.6f ? dead(in.stickY[1]) : 0.0f, dead(in.stickY[0])};
+            push = {dead(in.stickX[0]), dead(in.stickY[1]), dead(in.stickY[0])};
             if (std::max(in.squeeze[0], in.squeeze[1]) > 0.5f) quick = 5.0f;
             if (length(push) > 0.0f) {
                 if (held == 1) captain.idle = 0.0f;
                 else seize();
             }
-            if (std::abs(in.stickX[1]) < 0.3f) level = true;
-            else if (std::abs(in.stickX[1]) > 0.7f && level) {
-                level = false;
-                room.yaw -= (in.stickX[1] > 0.0f ? 1.0f : -1.0f) * kPi / 6.0f;
+            if (const float turn = dead(in.stickX[1]); turn != 0.0f) {   // smooth turning: up to 90 degrees a second
+                room.yaw -= turn * kPi * 0.5f * dt;
                 hand.idle = 0.0f;
             }
             if (in.lowerEdge[1]) choose(held < 0 ? 1 : (held + 1) % 10);
